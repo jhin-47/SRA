@@ -1,0 +1,91 @@
+# [최종본] Google Drive MCP 설치 및 Antigravity 연동 완벽 가이드
+
+<깃허브 링크>
+https://github.com/felores/gdrive-mcp-server
+
+이 가이드는 실 사용 과정에서 발생한 모든 오류(Node.js 인식, 구글 인증 차단 등)를 완벽하게 해결한 **무결점 공식 가이드**입니다.
+
+---
+
+## 🏗️ 1단계: 필수 프로그램 설치 (Node.js)
+
+구글 드라이브 MCP 서버는 Node.js 환경에서 작동합니다.
+
+1.  **설치**: [Node.js 공식 홈페이지(nodejs.org)](https://nodejs.org/)에서 **LTS(안정화) 버전**을 다운로드하여 설치합니다. (설치 옵션은 모두 기본값 유지)
+2.  **⚠️ 중요 (트러블슈팅)**: 설치 완료 후 터미널(PowerShell)에서 `node -v`를 입력했는데 "명령어를 찾을 수 없다"고 나온다면, **컴퓨터를 한 번 껐다 켜주세요.** 윈도우 환경 변수가 적용되려면 재부팅이 필수인 경우가 많습니다.
+
+---
+
+## 🔒 2단계: Google Cloud Console 설정 (나만의 신분증 만들기)
+
+구글 드라이브에 안전하게 접근하기 위한 '클라이언트 키'를 발급받는 과정입니다.
+
+### 2-1. 프로젝트 생성 및 API 활성화
+1.  [Google Cloud Console](https://console.cloud.google.com)에 접속하여 **"새 프로젝트"**를 생성합니다.
+2.  **"API 및 서비스" > "라이브러리"**에서 아래 4가지를 각각 검색하여 **[사용]** 버튼을 누릅니다.
+    - `Google Drive API`, `Google Docs API`, `Google Sheets API`, `Google Slides API`
+
+### 2-2. OAuth 동의 화면 구성 (인증 차단 방지)
+1.  **"API 및 서비스" > "OAuth 동의 화면"**으로 이동합니다.
+2.  User Type을 **"외부(External)"**로 선택하고 생성합니다.
+3.  **범위(Scopes)**: "범위 추가 또는 삭제"를 눌러 `.../auth/drive`, `.../auth/documents` 등 필요한 권한을 체크합니다.
+4.  **🎯 테스트 사용자 (핵심!)**: 
+    - 좌측 사이드바의 **"대상(Audience)"** 또는 하단 섹션에서 **[+ ADD USERS]**를 클릭합니다.
+    - **본인의 구글 이메일**을 반드시 추가해야 '액세스 차단됨(403 오류)' 없이 로그인이 가능합니다.
+
+### 2-3. 인증 정보(JSON) 발급
+1.  **"API 및 서비스" > "사용자 인증 정보"**에서 **[+ 사용자 인증 정보 만들기] > [OAuth 클라이언트 ID]**를 선택합니다.
+2.  유형을 **"데스크톱 앱"**으로 설정하고 생성합니다.
+3.  다운로드 아이콘을 눌러 JSON 파일을 받고, 이름을 [gcp-oauth.keys.json](file:///c:/Users/echin/Desktop/AI%20Project/gcp-oauth.keys.json)으로 변경하여 작업 폴더(예: `C:\MyProject`)에 저장합니다.
+
+---
+
+## 🚀 3단계: 원클릭 브라우저 인증 (로그인)
+
+터미널에서 실제 구글 계정 로그인을 수행합니다.
+
+1.  PowerShell을 열고 키 파일이 있는 폴더로 이동합니다 (`cd "C:\MyProject"`).
+2.  아래 명령어를 입력합니다:
+    ```powershell
+    $env:GOOGLE_DRIVE_OAUTH_CREDENTIALS=".\gcp-oauth.keys.json"; npx -y @piotr-agier/google-drive-mcp auth
+    ```
+3.  크롬 창이 뜨면 구글 로그인을 완료합니다. (보안 경고가 뜨면 [고급] > [이동] 클릭)
+4.  터미널에 **`Tokens saved successfully`**가 뜨면 인증 성공입니다.
+
+---
+
+## 🤖 4단계: Antigravity 연동 (최종 등록)
+
+이제 AI가 이 도구를 사용할 수 있게 환경 설정을 업데이트합니다.
+
+1.  Antigravity 설정 폴더로 이동합니다 (예: `C:\Users\사용자\.gemini\antigravity\`).
+2.  [mcp_config.json](file:///C:/Users/사용자/.gemini/antigravity/mcp_config.json) 파일을 열고 다음과 같이 작성합니다 (이미 내용이 있다면 `mcpServers` 안에 추가).
+    ```json
+    {
+      "mcpServers": {
+        "google-drive": {
+          "command": "npx",
+          "args": ["-y", "@piotr-agier/google-drive-mcp"],
+          "env": {
+            "GOOGLE_DRIVE_OAUTH_CREDENTIALS": "C:\\작업폴더\\gcp-oauth.keys.json"
+          }
+        }
+      }
+    }
+    ```
+3.  **팁**: 직접 파일을 수정하기 귀찮다면 저(Antigravity)에게 **"구글 드라이브 MCP를 내 환경에 등록해줘. 키 경로는 [절대경로]야"**라고 시키면 제가 직접 수정해 드립니다.
+
+---
+
+## ✅ 5단계: 사용 및 확인
+
+설정 후 **Antigravity를 새로고침(또는 앱 재시작)** 하세요.
+
+- **성공 확인**: 저에게 "내 드라이브 파일 목록 보여줘"라고 시켜보세요.
+- **주요 기능**: 파일 검색, 읽기, 문서 요약, 시트 데이터 조회 및 수정 등이 가능합니다.
+
+---
+
+> [!TIP]
+> **왜 첫 번째 방식인가?**
+> 다른 복잡한 방식(Service Account 등)보다 이 방식이 좋은 이유는, 본인 계정의 모든 권한을 그대로 쓰기 때문에 별도의 파일 공유 설정 없이도 내 드라이브의 모든 파일을 즉시 자유롭게 쓸 수 있기 때문입니다.

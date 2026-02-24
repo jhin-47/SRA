@@ -1,0 +1,50 @@
+# Notion MCP 연동 가이드 및 계획
+
+<깃허브 링크>
+https://github.com/makenotion/notion-mcp-server?tab=readme-ov-file#3-adding-mcp-config-to-your-client
+
+이 가이드는 노션(Notion)의 데이터를 Antigravity AI가 직접 읽고 쓸 수 있도록 연동하는 방법을 설명합니다.
+
+## 1. Notion 인티그레이션(Integration) 설정
+
+1.  **인티그레이션 생성**: [Notion My Integrations(Internal)](https://www.notion.so/profile/integrations/internal)에 접속하여 **[+ 새 인티그레이션]**을 클릭합니다.
+2.  **이름 설정**: 'Antigravity MCP' 등 원하는 이름을 입력하고 본인의 워크스페이스를 선택합니다.
+3.  **권한 설정**: '콘텐츠 보기', '콘텐츠 업데이트' 등을 선택합니다. 보안을 위해 필요한 권한만 체크하는 것이 좋습니다.
+4.  **토큰 복사**: 설정을 저장하면 생성되는 **Internal Integration Token**(`ntn_...`)을 안전한 곳에 복사해 둡니다.
+
+## 2. 노션 페이지 연결 (매우 중요)
+
+노션은 보안상 인티그레이션이 모든 페이지에 자동으로 접근할 수 없습니다. **AI가 접근하길 원하는 페이지마다 수동으로 연결**해줘야 합니다.
+
+1.  연동할 노션 페이지로 이동합니다.
+2.  오른쪽 상단의 **점 3개(...)** 버튼을 누릅니다.
+3.  맨 아래의 **[연결 추가(Connect to)]**를 누르고, 방금 만든 'Antigravity MCP'를 선택하여 추가합니다.
+
+## 3. Antigravity 설정 ([mcp_config.json](file:///C:/Users/사용자/.gemini/antigravity/mcp_config.json))
+
+[mcp_config.json](file:///C:/Users/사용자/.gemini/antigravity/mcp_config.json) 파일에 아래 내용을 추가합니다.
+
+```json
+{
+  "mcpServers": {
+    "notionApi": {
+      "command": "npx",
+      "args": ["-y", "@notionhq/notion-mcp-server"],
+      "env": {
+        "NOTION_TOKEN": "여기에_발급받은_토큰을_입력하세요"
+      }
+    }
+  }
+}
+```
+
+## 4. 연동 확인
+
+Antigravity를 새로고침하거나 재시작한 뒤, 저에게 다음과 같이 요청해 보세요:
+- "내 노션 페이지 목록 보여줘"
+- "노션에 있는 [페이지 이름] 내용 요약해줘"
+
+---
+
+> [!IMPORTANT]
+> **보안 주의사항**: 노션 토큰은 비밀번호와 같습니다. 외부로 유출되지 않도록 주의하세요. 특히 공유 문서나 public 저장소에 올리지 않도록 주의해야 합니다.
